@@ -1580,6 +1580,86 @@
       this.pulses.push({ x1, y1, x2, y2, color, t: 0 });
     }
 
+    // -------------------------------------------------------------------------
+    // Rendering
+    // -------------------------------------------------------------------------
+    render() {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      // Full-bleed dark earthen backdrop
+      ctx.fillStyle = '#0c0907';
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+      // Camera shake offset
+      const sx = this.shakeMag > 0.2 ? (Math.random() - 0.5) * this.shakeMag : 0;
+      const sy = this.shakeMag > 0.2 ? (Math.random() - 0.5) * this.shakeMag : 0;
+
+      ctx.translate(this.offsetX + sx, this.offsetY + sy);
+      ctx.scale(this.scale, this.scale);
+
+      // 1. Pre-rendered cavern background texture
+      if (this.bgCanvas) ctx.drawImage(this.bgCanvas, 0, 0);
+
+      // 2. Living subterranean grove (roots + glowing mushrooms)
+      this.renderAmbientGrove(ctx);
+
+      // 3. Hyphae-network caliper rail array
+      this.renderHyphaeNetwork(ctx);
+
+      // 4. Hover path preview
+      if (this.mode === 'playing' && this.hoverNode) {
+        this.renderHoverPreview(ctx);
+      }
+
+      // 5. Sorting bins (Row 2)
+      this.renderSortingBins(ctx);
+
+      // 6. Incoming parts & caliper cradles (Row 0)
+      this.renderIncomingParts(ctx);
+
+      // 7. Calibration alignment hairlines (when lined up under/at a part)
+      if (this.mode === 'playing') {
+        this.renderCalibrationGuides(ctx);
+      }
+
+      // 8. Rail pulse effects
+      for (const pu of this.pulses) {
+        const px = lerp(pu.x1, pu.x2, pu.t);
+        const py = lerp(pu.y1, pu.y2, pu.t);
+        ctx.save();
+        ctx.fillStyle = pu.color;
+        ctx.globalAlpha = (1 - pu.t) * 0.9;
+        ctx.beginPath();
+        ctx.arc(px, py, 6 * (1 - pu.t * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 9. Dormant spore dead-ends
+      this.renderSpores(ctx);
+
+      // 10. Player vehicle: Mycelium Caliper
+      this.renderCaliperVehicle(ctx);
+
+      // 11. Particles & floating callouts
+      this.renderParticlesAndFloaters(ctx);
+
+      // 12. Hit vignette flash
+      if (this.hitFlash > 0.02) {
+        ctx.save();
+        const vf = ctx.createRadialGradient(SCENE_W / 2, SCENE_H / 2, 200, SCENE_W / 2, SCENE_H / 2, 760);
+        vf.addColorStop(0, 'rgba(223, 91, 118, 0)');
+        vf.addColorStop(1, `rgba(223, 91, 118, ${this.hitFlash * 0.42})`);
+        ctx.fillStyle = vf;
+        ctx.fillRect(0, 0, SCENE_W, SCENE_H);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
