@@ -369,5 +369,51 @@
       this.tone(base, 0.055, 'square', 0.025, base * 1.12);
       this.tone(base * 2, 0.04, 'sine', 0.03, base * 1.8);
     }
+
+    exactClamp() {
+      this.tone(523.25, 0.14, 'triangle', 0.085, 523.25);
+      this.tone(659.25, 0.18, 'sine', 0.075, 659.25, 0.055);
+      this.tone(783.99, 0.22, 'sine', 0.06, 783.99, 0.11);
+    }
+
+    exactSort() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        this.tone(n, 0.26, 'triangle', 0.075, n * 1.005, i * 0.06);
+      });
+    }
+
+    mismatch() {
+      this.tone(155, 0.16, 'sawtooth', 0.06, 98);
+      this.tone(112, 0.18, 'square', 0.035, 84, 0.04);
+    }
+
+    sporeWarn() {
+      this.tone(140, 0.22, 'sine', 0.03, 195);
+    }
+
+    sporeWake() {
+      this.tone(110, 0.55, 'sawtooth', 0.045, 72);
+      this.tone(220, 0.45, 'triangle', 0.04, 150, 0.08);
+    }
+
+    sporeHit() {
+      this.tone(92, 0.32, 'sawtooth', 0.1, 38);
+      this.tone(210, 0.2, 'square', 0.05, 64, 0.02);
+    }
+
+    stageClear() {
+      const chord = [392.0, 493.88, 587.33, 783.99, 987.77];
+      chord.forEach((n, i) => {
+        this.tone(n, 0.55, 'triangle', 0.07, n, i * 0.075);
+      });
+    }
+
+    gameOver() {
+      this.tone(261.63, 0.3, 'triangle', 0.07, 220);
+      this.tone(207.65, 0.35, 'triangle', 0.065, 174.61, 0.18);
+      this.tone(146.83, 0.55, 'sawtooth', 0.045, 98, 0.38);
+    }
   }
+
 })();
