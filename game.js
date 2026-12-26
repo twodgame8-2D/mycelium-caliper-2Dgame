@@ -1871,6 +1871,26 @@
       });
     }
 
+    renderHoverPreview(ctx) {
+      const h = this.hoverNode;
+      if (h.col === this.player.col && h.row === this.player.row) return;
+      const p = this.nodeToScene(h.col, h.row);
+      const stepDist = Math.abs(h.col - this.player.col) + Math.abs(h.row - this.player.row);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(246, 208, 122, 0.6)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '700 10px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = '#f6cb6f';
+      ctx.textAlign = 'center';
+      ctx.fillText(stepDist === 1 ? '-1 STEP' : 'STEP →', p.x, p.y - 32);
+      ctx.restore();
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
