@@ -1955,6 +1955,139 @@
       }
     }
 
+    renderIncomingParts(ctx) {
+      // Draw upper caliper cradle brackets for every column
+      for (let c = 0; c < this.level.cols; c++) {
+        const pos = this.nodeToScene(c, 0);
+        ctx.save();
+        ctx.translate(pos.x, pos.y - 46);
+        ctx.fillStyle = '#241b15';
+        ctx.strokeStyle = 'rgba(212, 180, 124, 0.42)';
+        ctx.lineWidth = 1.6;
+        roundRectPath(ctx, -38, -22, 76, 18, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(212, 180, 124, 0.5)';
+        ctx.font = '700 8px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`FEED ${c + 1}`, 0, -10);
+        ctx.restore();
+      }
+
+      // Draw each active specimen part
+      for (const p of this.parts) {
+        const isAligned = this.player.jawWidth === p.width;
+        const isSameCol = this.player.col === p.col;
+        this.drawSpecimenPart(ctx, p.x, p.y - 14, p.width, isAligned && isSameCol, true);
+      }
+    }
+
+    drawSpecimenPart(ctx, x, y, widthIdx, highlightExact = false, showBadge = true) {
+      const spec = WIDTH_SPECS[widthIdx];
+      const hw = spec.px / 2;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (highlightExact) {
+        const g = ctx.createRadialGradient(0, 0, 6, 0, 0, hw + 28);
+        g.addColorStop(0, 'rgba(79, 209, 165, 0.42)');
+        g.addColorStop(1, 'rgba(79, 209, 165, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, hw + 28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Distinct bio-mechanical specimen geometry
+      ctx.fillStyle = spec.dark;
+      ctx.strokeStyle = highlightExact ? '#9cf7d8' : spec.color;
+      ctx.lineWidth = highlightExact ? 2.8 : 2.1;
+
+      if (spec.shape === 'needle') {
+        roundRectPath(ctx, -hw, -12, spec.px, 24, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = spec.color;
+        roundRectPath(ctx, -hw + 6, -5, spec.px - 12, 10, 4);
+        ctx.fill();
+      } else if (spec.shape === 'collar') {
+        ctx.beginPath();
+        ctx.moveTo(-hw, 0);
+        ctx.lineTo(-hw + 10, -14);
+        ctx.lineTo(hw - 10, -14);
+        ctx.lineTo(hw, 0);
+        ctx.lineTo(hw - 10, 14);
+        ctx.lineTo(-hw + 10, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = spec.color;
+        ctx.fillRect(-hw + 12, -5, spec.px - 24, 10);
+      } else if (spec.shape === 'core') {
+        roundRectPath(ctx, -hw, -15, spec.px, 30, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = spec.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#1d120a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 8, -11);
+        ctx.lineTo(-hw + 8, 11);
+        ctx.moveTo(hw - 8, -11);
+        ctx.lineTo(hw - 8, 11);
+        ctx.stroke();
+      } else if (spec.shape === 'spool') {
+        roundRectPath(ctx, -hw, -16, spec.px, 32, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = spec.color;
+        ctx.fillRect(-hw + 5, -12, 9, 24);
+        ctx.fillRect(hw - 14, -12, 9, 24);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(-hw + 18, -5, spec.px - 36, 10);
+      } else {
+        // Elder crown
+        roundRectPath(ctx, -hw, -17, spec.px, 34, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = spec.color;
+        for (let i = -2; i <= 2; i++) {
+          ctx.fillRect(i * 17 - 4, -9, 8, 18);
+        }
+      }
+
+      // Precision outer measurement caliper notches
+      ctx.strokeStyle = '#fff5dc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-hw, -20);
+      ctx.lineTo(-hw, 20);
+      ctx.moveTo(hw, -20);
+      ctx.lineTo(hw, 20);
+      ctx.stroke();
+
+      // Engraved mm badge
+      if (showBadge) {
+        ctx.fillStyle = 'rgba(14, 10, 8, 0.9)';
+        ctx.strokeStyle = highlightExact ? '#7bf0c8' : spec.color;
+        ctx.lineWidth = 1.4;
+        roundRectPath(ctx, -23, -34, 46, 18, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = highlightExact ? '#b8ffe6' : spec.color;
+        ctx.font = '800 10.5px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(spec.label, 0, -21);
+      }
+
+      ctx.restore();
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
