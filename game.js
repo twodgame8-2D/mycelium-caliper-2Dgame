@@ -1370,6 +1370,84 @@
       }
     }
 
+    // -------------------------------------------------------------------------
+    // Simulation Update
+    // -------------------------------------------------------------------------
+    update(dt) {
+      this.time += dt;
+
+      // Ambient motes
+      for (const m of this.motes) {
+        m.y -= m.vy * dt;
+        if (m.y < -16) {
+          m.y = SCENE_H + 16;
+          m.x = Math.random() * SCENE_W;
+        }
+      }
+
+      // Smooth timers
+      if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt * 2.2);
+      if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+      if (this.shakeMag > 0) this.shakeMag = Math.max(0, this.shakeMag - dt * 36);
+      if (this.refundFlashTimer > 0) {
+        this.refundFlashTimer = Math.max(0, this.refundFlashTimer - dt);
+        this.ui.budgetPlate.classList.add('refund-flash');
+      } else {
+        this.ui.budgetPlate.classList.remove('refund-flash');
+      }
+      if (this.bannerTimer > 0) {
+        this.bannerTimer -= dt;
+        if (this.bannerTimer <= 0) this.ui.phaseBanner.classList.add('hidden');
+      }
+
+      // Idle live animation on menu screen
+      if (this.mode === 'menu') {
+        const targetPos = this.nodeToScene(1.5, 1);
+        this.player.x = targetPos.x + Math.sin(this.time * 0.7) * 90;
+        this.player.y = targetPos.y + Math.sin(this.time * 1.3) * 14;
+        const w = 1.5 + Math.sin(this.time * 0.9) * 1.2;
+        this.player.displayGap = lerp(38, 88, clamp(w / 3, 0, 1));
+        this.updateParticles(dt);
+        return;
+      }
+
+      // Smooth player vehicle glide & vernier jaw spring
+      const targetNode = this.nodeToScene(this.player.col, this.player.row);
+      const prevX = this.player.x;
+      const prevY = this.player.y;
+      const ease = 1 - Math.exp(-15 * dt);
+      this.player.x = lerp(this.player.x, targetNode.x + this.player.recoilX, ease);
+      this.player.y = lerp(this.player.y, targetNode.y + this.player.recoilY, ease);
+      this.player.recoilX = lerp(this.player.recoilX, 0, 1 - Math.exp(-14 * dt));
+      this.player.recoilY = lerp(this.player.recoilY, 0, 1 - Math.exp(-14 * dt));
+
+      const targetGap = WIDTH_SPECS[this.player.jawWidth].px;
+      this.player.displayGap = lerp(this.player.displayGap, targetGap, 1 - Math.exp(-18 * dt));
+      if (this.player.clampAnim > 0) this.player.clampAnim = Math.max(0, this.player.clampAnim - dt * 4.2);
+
+      if (Math.hypot(this.player.x - prevX, this.player.y - prevY) > 1.2) {
+        this.player.trail.push({ x: this.player.x, y: this.player.y, alpha: 0.45 });
+        if (this.player.trail.length > 10) this.player.trail.shift();
+      }
+      for (const tr of this.player.trail) tr.alpha -= dt * 1.8;
+      this.player.trail = this.player.trail.filter((t) => t.alpha > 0.02);
+
+      // Incoming part drop animation
+      for (const p of this.parts) {
+        const dest = this.nodeToScene(p.col, 0);
+        p.x = dest.x;
+        p.dropOffset = lerp(p.dropOffset, 0, 1 - Math.exp(-10 * dt));
+        p.y = dest.y + p.dropOffset + Math.sin(this.time * 2.4 + p.bobPhase) * 3.2;
+      }
+
+      // Update dormant spore dead-ends during gameplay
+      if (this.mode === 'playing') {
+        this.updateSpores(dt);
+      }
+
+      this.updateParticles(dt);
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
