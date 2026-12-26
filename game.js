@@ -2212,6 +2212,144 @@
       }
     }
 
+    renderCaliperVehicle(ctx) {
+      // Glide trail
+      for (const tr of this.player.trail) {
+        ctx.save();
+        ctx.fillStyle = `rgba(79, 209, 165, ${tr.alpha * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 12 * tr.alpha + 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const blinkSkip = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0;
+      const spec = WIDTH_SPECS[this.player.jawWidth];
+      const gap = this.player.displayGap;
+      const half = gap / 2;
+      const clampSqueeze = Math.sin(this.player.clampAnim * Math.PI) * 5;
+
+      ctx.save();
+      ctx.translate(this.player.x, this.player.y);
+      if (blinkSkip) ctx.globalAlpha = 0.55;
+
+      // Ground contact glow
+      const glow = ctx.createRadialGradient(0, 6, 8, 0, 6, 66);
+      glow.addColorStop(0, this.carriedPart ? 'rgba(79, 209, 165, 0.34)' : 'rgba(242, 180, 83, 0.25)');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 6, 66, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hovering mycelial glide-fibers beneath chassis
+      ctx.strokeStyle = this.carriedPart ? 'rgba(79, 209, 165, 0.65)' : 'rgba(242, 197, 103, 0.55)';
+      ctx.lineWidth = 2.2;
+      [-18, 0, 18].forEach((ox, i) => {
+        const wave = Math.sin(this.time * 8 + i * 1.4) * 3.5;
+        ctx.beginPath();
+        ctx.moveTo(ox, 16);
+        ctx.quadraticCurveTo(ox + wave, 28, ox * 1.15, 36);
+        ctx.stroke();
+      });
+
+      // Sliding Vernier Scale Beam (spans wide enough for max jaws)
+      const beamHalf = Math.max(half + 18, 60);
+      ctx.fillStyle = '#2d2219';
+      ctx.strokeStyle = '#c8a66e';
+      ctx.lineWidth = 2;
+      roundRectPath(ctx, -beamHalf, -14, beamHalf * 2, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Engraved brass ruler ticks along vernier beam
+      ctx.strokeStyle = 'rgba(245, 224, 178, 0.58)';
+      ctx.lineWidth = 1.2;
+      for (let tx = -beamHalf + 10; tx <= beamHalf - 10; tx += 8) {
+        const tall = Math.abs(tx) % 16 === 0;
+        ctx.beginPath();
+        ctx.moveTo(tx, -12);
+        ctx.lineTo(tx, tall ? -4 : -7);
+        ctx.stroke();
+      }
+
+      // Articulated Left & Right Vernier Jaws
+      const drawJaw = (side) => {
+        const jx = side * (half - clampSqueeze * 0.4);
+        ctx.save();
+        ctx.translate(jx, -10);
+        // Main brass caliper arm
+        ctx.fillStyle = '#b99358';
+        ctx.strokeStyle = '#f5dfb2';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 6);
+        ctx.lineTo(side * 12, 6);
+        ctx.lineTo(side * 12, -26);
+        ctx.lineTo(side * 3, -38);
+        ctx.lineTo(0, -34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Luminous contact tip
+        ctx.fillStyle = this.carriedPart ? '#6bf0c2' : spec.color;
+        ctx.beginPath();
+        ctx.arc(side * 1, -30, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+      drawJaw(-1);
+      drawJaw(1);
+
+      // Draw carried clamped part nestled snugly between jaws!
+      if (this.carriedPart) {
+        this.drawSpecimenPart(ctx, 0, -28, this.carriedPart.width, true, false);
+      }
+
+      // Central armored chitin & oxidized-brass vehicle chassis
+      const bodyGrad = ctx.createLinearGradient(0, -10, 0, 22);
+      bodyGrad.addColorStop(0, '#5a442d');
+      bodyGrad.addColorStop(1, '#261b12');
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = '#e5c68b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-34, 4);
+      ctx.lineTo(-22, -8);
+      ctx.lineTo(22, -8);
+      ctx.lineTo(34, 4);
+      ctx.lineTo(26, 20);
+      ctx.lineTo(-26, 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Fungal reactor core window
+      ctx.fillStyle = this.carriedPart ? '#4fd1a5' : spec.color;
+      ctx.beginPath();
+      ctx.arc(0, 6, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#140e09';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Current jaw width readout pill etched onto chassis front
+      ctx.fillStyle = '#140f0b';
+      ctx.strokeStyle = 'rgba(229, 198, 139, 0.72)';
+      ctx.lineWidth = 1.3;
+      roundRectPath(ctx, -23, 19, 46, 17, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = this.carriedPart ? '#8ff5d1' : '#ffe9bc';
+      ctx.font = '800 10px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(spec.label, 0, 31);
+
+      ctx.restore();
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
