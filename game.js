@@ -434,4 +434,164 @@
     ctx.closePath();
   }
 
+  // ---------------------------------------------------------------------------
+  // Main Game Engine
+  // ---------------------------------------------------------------------------
+  class MyceliumCaliperGame {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.sound = new SoundEngine();
+
+      this.mode = 'menu'; // menu | playing | levelClear | victory | gameOver
+      this.levelIndex = 0;
+      this.level = LEVELS[0];
+
+      // Responsive transform
+      this.dpr = 1;
+      this.viewW = 1280;
+      this.viewH = 720;
+      this.scale = 1;
+      this.offsetX = 0;
+      this.offsetY = 0;
+
+      // Ambient scene elements
+      this.time = 0;
+      this.lastFrame = 0;
+      this.motes = [];
+      this.mushrooms = [];
+      this.roots = [];
+      this.bgCanvas = null;
+
+      // Game state
+      this.score = 0;
+      this.totalRefunds = 0;
+      this.totalScoreRun = 0;
+      this.sortedCount = 0;
+      this.moveBudget = 22;
+      this.maxBudget = 22;
+      this.integrity = 3;
+      this.maxIntegrity = 3;
+      this.cycleSteps = 0;
+      this.cycleOrigin = { col: 1, row: 1, width: 1 };
+      this.streak = 0;
+      this.stageRefunds = 0;
+      this.stageExactCount = 0;
+      this.stageMistakes = 0;
+      this.sporesAwake = false;
+      this.hitFlash = 0;
+      this.invulnTimer = 0;
+      this.shakeMag = 0;
+      this.refundFlashTimer = 0;
+      this.bannerTimer = 0;
+
+      // Player vehicle state
+      this.player = {
+        col: 1,
+        row: 1,
+        x: 640,
+        y: 360,
+        jawWidth: 1,
+        displayGap: WIDTH_SPECS[1].px,
+        clampAnim: 0,
+        recoilX: 0,
+        recoilY: 0,
+        trail: [],
+      };
+
+      // Entities
+      this.parts = []; // active incoming parts on row 0
+      this.carriedPart = null;
+      this.partQueue = [];
+      this.partIdSeq = 1;
+      this.spores = [];
+      this.particles = [];
+      this.floaters = [];
+      this.pulses = [];
+      this.hoverNode = null;
+
+      // UI refs
+      this.ui = {
+        hudTop: document.getElementById('hud-top'),
+        hudBottom: document.getElementById('hud-bottom'),
+        stageLabel: document.getElementById('hud-stage-label'),
+        stageName: document.getElementById('hud-stage-name'),
+        quotaPips: document.getElementById('hud-quota-pips'),
+        quotaText: document.getElementById('hud-quota-text'),
+        budgetPlate: document.getElementById('hud-budget-plate'),
+        cycleSteps: document.getElementById('hud-cycle-steps'),
+        moves: document.getElementById('hud-moves'),
+        movesBar: document.getElementById('hud-moves-bar'),
+        movesMax: document.getElementById('hud-moves-max'),
+        integrityPips: document.getElementById('hud-integrity-pips'),
+        score: document.getElementById('hud-score'),
+        jawScale: document.getElementById('jaw-scale'),
+        actionBtn: document.getElementById('btn-action'),
+        actionLabel: document.getElementById('action-label'),
+        statusPill: document.getElementById('hud-status-pill'),
+        muteBtn: document.getElementById('btn-mute'),
+        overlayMenu: document.getElementById('overlay-menu'),
+        overlayResult: document.getElementById('overlay-result'),
+        resultBadge: document.getElementById('result-badge'),
+        resultTitle: document.getElementById('result-title'),
+        resultSubtitle: document.getElementById('result-subtitle'),
+        resultStats: document.getElementById('result-stats'),
+        resultPrimary: document.getElementById('btn-result-primary'),
+        resultSecondary: document.getElementById('btn-result-secondary'),
+        phaseBanner: document.getElementById('phase-banner'),
+      };
+
+      this.initAmbientScene();
+      this.buildBackgroundTexture();
+      this.bindEvents();
+      this.resize();
+      this.loadLevel(0, false);
+
+      this.lastFrame = performance.now();
+      requestAnimationFrame((ts) => this.loop(ts));
+    }
+
+    // -------------------------------------------------------------------------
+    // Geometry / Grid Layout
+    // -------------------------------------------------------------------------
+    getGridMetrics() {
+      const cols = this.level.cols;
+      const cellX = cols === 4 ? 210 : 170;
+      const cellY = 152;
+      const totalW = (cols - 1) * cellX;
+      const startX = SCENE_W / 2 - totalW / 2;
+      const rowY = [208, 360, 514];
+      return { cols, cellX, cellY, startX, rowY };
+    }
+
+    nodeToScene(col, row) {
+      const m = this.getGridMetrics();
+      const x = m.startX + col * m.cellX;
+      const y = m.rowY[clamp(row, 0, 2)];
+      return { x, y };
+    }
+
+    sceneToClient(x, y) {
+      return {
+        x: this.offsetX + x * this.scale,
+        y: this.offsetY + y * this.scale,
+      };
+    }
+
+    clientToScene(cx, cy) {
+      const rect = this.canvas.getBoundingClientRect();
+      return {
+        x: (cx - rect.left - this.offsetX) / this.scale,
+        y: (cy - rect.top - this.offsetY) / this.scale,
+      };
+    }
+
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const canvas = document.getElementById('game-canvas');
+    if (canvas) {
+      window.__myceliumGame = new MyceliumCaliperGame(canvas);
+    }
+  });
 })();
