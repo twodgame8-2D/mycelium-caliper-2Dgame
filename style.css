@@ -168,3 +168,118 @@ body {
   box-shadow: 0 0 8px rgba(242, 180, 83, 0.6);
 }
 
+.budget-plate {
+  min-width: 245px;
+  padding: 6px 14px;
+  border-color: rgba(242, 180, 83, 0.48);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.budget-plate.low {
+  border-color: rgba(223, 91, 118, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 175, 190, 0.16),
+    0 0 18px rgba(223, 91, 118, 0.35);
+}
+
+.budget-plate.refund-flash {
+  border-color: rgba(79, 209, 165, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 255, 232, 0.3),
+    0 0 22px rgba(79, 209, 165, 0.55);
+}
+
+.budget-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.refund-preview {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--teal);
+  letter-spacing: 0.08em;
+}
+
+.budget-main-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.budget-number {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ivory);
+  line-height: 1;
+  min-width: 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-plate.low .budget-number {
+  color: #ff8aa1;
+}
+
+.budget-bar-wrap {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(10, 7, 5, 0.85);
+  border: 1px solid rgba(212, 180, 124, 0.25);
+  overflow: hidden;
+}
+
+.budget-bar-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4fd1a5, #f2b453);
+  transition: width 0.22s ease, background 0.22s ease;
+}
+
+.budget-plate.low .budget-bar-fill {
+  background: linear-gradient(90deg, #d94162, #f28c53);
+}
+
+.budget-max {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-actions {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 180, 124, 0.34);
+  background: linear-gradient(180deg, rgba(38, 29, 22, 0.92), rgba(20, 15, 12, 0.92));
+  color: var(--brass);
+  font-size: 17px;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--amber);
+  color: var(--ivory);
+  transform: translateY(-1px);
+}
+
+.icon-btn.muted {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
