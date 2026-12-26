@@ -996,6 +996,50 @@
       this.checkOutOfMoves();
     }
 
+    performAction() {
+      if (this.mode !== 'playing') return;
+
+      // Row 0 & empty-handed -> Clamp incoming part
+      if (!this.carriedPart && this.player.row === 0) {
+        const partIdx = this.parts.findIndex((p) => p.col === this.player.col);
+        if (partIdx === -1) {
+          this.addFloater(this.player.x, this.player.y - 44, 'NO PART HERE', '#c7b8a0', 13);
+          this.sound.mismatch();
+          return;
+        }
+        const part = this.parts[partIdx];
+        this.player.clampAnim = 1;
+
+        if (this.player.jawWidth === part.width) {
+          // EXACT CLAMP!
+          this.parts.splice(partIdx, 1);
+          this.carriedPart = {
+            ...part,
+            exactClamp: true,
+          };
+          this.sound.exactClamp();
+          const spec = WIDTH_SPECS[part.width];
+          this.spawnBurst(this.player.x, this.player.y - 26, '#4fd1a5', 16, 140);
+          this.addFloater(this.player.x, this.player.y - 62, `EXACT LOCK · ${spec.label}`, '#7df5cc', 15);
+          this.refillIncomingParts();
+          this.updateHUD();
+          return;
+        }
+
+        // Wrong jaw width -> Penalty & directional feedback!
+        const dir = this.player.jawWidth < part.width ? 'TOO NARROW  ▸ WIDER' : 'TOO WIDE  ◂ NARROWER';
+        this.stageMistakes += 1;
+        this.streak = 0;
+        this.spendSteps(1);
+        this.shakeMag = Math.max(this.shakeMag, 6);
+        this.sound.mismatch();
+        this.spawnBurst(this.player.x, this.player.y - 28, '#df5b76', 10, 110);
+        this.addFloater(this.player.x, this.player.y - 60, `${dir} (-1)`, '#ff93a9', 14);
+        this.updateHUD();
+        this.checkOutOfMoves();
+        return;
+      }
+    }
   }
 
   window.addEventListener('DOMContentLoaded', () => {
