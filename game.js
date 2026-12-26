@@ -586,6 +586,47 @@
       };
     }
 
+    // -------------------------------------------------------------------------
+    // Ambient Background Generation
+    // -------------------------------------------------------------------------
+    initAmbientScene() {
+      this.motes = [];
+      for (let i = 0; i < 42; i++) {
+        this.motes.push({
+          x: Math.random() * SCENE_W,
+          y: Math.random() * SCENE_H,
+          r: 1.2 + Math.random() * 2.8,
+          vy: 8 + Math.random() * 14,
+          phase: Math.random() * Math.PI * 2,
+          sway: 10 + Math.random() * 18,
+          hue: Math.random() > 0.45 ? 'amber' : 'teal',
+          alpha: 0.25 + Math.random() * 0.48,
+        });
+      }
+
+      this.mushrooms = [
+        { x: 96, y: 632, w: 92, h: 120, tilt: -0.1, glow: 'amber' },
+        { x: 162, y: 660, w: 54, h: 72, tilt: 0.14, glow: 'teal' },
+        { x: 1185, y: 626, w: 104, h: 132, tilt: 0.08, glow: 'amber' },
+        { x: 1110, y: 665, w: 58, h: 78, tilt: -0.16, glow: 'teal' },
+        { x: 84, y: 245, w: 48, h: 40, tilt: 0.48, glow: 'teal' },
+        { x: 1202, y: 262, w: 50, h: 44, tilt: -0.45, glow: 'amber' },
+      ];
+
+      this.roots = [];
+      for (let i = 0; i < 14; i++) {
+        const x = 40 + (i / 13) * (SCENE_W - 80) + (Math.random() - 0.5) * 40;
+        const len = 58 + Math.random() * 88;
+        this.roots.push({
+          x,
+          len,
+          bend: (Math.random() - 0.5) * 46,
+          width: 2 + Math.random() * 3.5,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
