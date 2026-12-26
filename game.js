@@ -2109,6 +2109,109 @@
       ctx.restore();
     }
 
+    renderSpores(ctx) {
+      for (const s of this.spores) {
+        const pos = s.type === 'alcove'
+          ? { x: s.x + (s.col < 0 ? 12 : -12), y: s.y }
+          : { x: s.x, y: s.y };
+
+        // Telegraph arrow / destination warning
+        if (s.awake && s.warned && (s.type === 'patrol' || s.type === 'bloom')) {
+          const nxt = this.nodeToScene(s.nextCol, s.nextRow);
+          ctx.save();
+          const blink = 0.55 + Math.sin(this.time * 18) * 0.4;
+          ctx.strokeStyle = `rgba(242, 99, 126, ${blink})`;
+          ctx.lineWidth = 4;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y);
+          ctx.lineTo(nxt.x, nxt.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Warning ring on destination node
+          ctx.fillStyle = `rgba(223, 91, 118, ${0.22 * blink})`;
+          ctx.beginPath();
+          ctx.arc(nxt.x, nxt.y, 26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(255, 130, 155, ${blink})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(nxt.x, nxt.y, 24, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffbcc9';
+          ctx.font = '800 9px ui-monospace, Menlo, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('NEXT', nxt.x, nxt.y - 30);
+          ctx.restore();
+        }
+
+        // Draw spore bulb body
+        const pulse = 1 + Math.sin(s.pulsePhase) * 0.08;
+        const alpha = s.type === 'bloom' ? s.bloomAlpha : 1;
+        const dormantDim = !s.awake;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(pos.x, pos.y);
+
+        // Menacing bioluminescent crimson aura
+        const auraR = dormantDim ? 32 : 46 * pulse;
+        const ag = ctx.createRadialGradient(0, 0, 6, 0, 0, auraR);
+        ag.addColorStop(0, dormantDim ? 'rgba(180, 74, 98, 0.28)' : 'rgba(223, 91, 118, 0.52)');
+        ag.addColorStop(1, 'rgba(223, 91, 118, 0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Choking tendril spikes
+        const spikes = 8;
+        ctx.strokeStyle = dormantDim ? '#6b3240' : '#df5b76';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < spikes; i++) {
+          const ang = (i / spikes) * Math.PI * 2 + this.time * (dormantDim ? 0.15 : 0.7);
+          const inner = 14 * pulse;
+          const outer = (dormantDim ? 21 : 27) * pulse;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * inner, Math.sin(ang) * inner);
+          ctx.lineTo(Math.cos(ang) * outer, Math.sin(ang) * outer);
+          ctx.stroke();
+        }
+
+        // Bulb core
+        const bg = ctx.createRadialGradient(-4, -5, 3, 0, 0, 22 * pulse);
+        bg.addColorStop(0, dormantDim ? '#a05064' : '#ff8ca3');
+        bg.addColorStop(0.55, dormantDim ? '#5a2230' : '#b22e4b');
+        bg.addColorStop(1, '#2d0e16');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(0, 0, 19 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner spore pores
+        ctx.fillStyle = dormantDim ? 'rgba(255, 190, 200, 0.35)' : 'rgba(255, 224, 230, 0.72)';
+        [
+          [-6, -4, 3.2],
+          [6, -2, 2.6],
+          [0, 7, 3.0],
+        ].forEach(([dx, dy, r]) => {
+          ctx.beginPath();
+          ctx.arc(dx, dy, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = dormantDim ? 'rgba(255, 180, 196, 0.6)' : '#ffb4c4';
+        ctx.font = '800 8.5px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(dormantDim ? 'DORMANT' : 'SPORE', 0, 32);
+
+        ctx.restore();
+      }
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
