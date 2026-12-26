@@ -1533,6 +1533,53 @@
       }
     }
 
+    updateParticles(dt) {
+      for (const p of this.particles) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        p.life -= dt;
+      }
+      this.particles = this.particles.filter((p) => p.life > 0);
+
+      for (const f of this.floaters) {
+        f.y -= f.vy * dt;
+        f.life -= dt;
+      }
+      this.floaters = this.floaters.filter((f) => f.life > 0);
+
+      for (const pu of this.pulses) {
+        pu.t += dt * 3.4;
+      }
+      this.pulses = this.pulses.filter((pu) => pu.t < 1);
+    }
+
+    spawnBurst(x, y, color, count = 10, speed = 110) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const mag = speed * (0.35 + Math.random() * 0.75);
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * mag,
+          vy: Math.sin(ang) * mag,
+          r: 2 + Math.random() * 3.2,
+          color,
+          life: 0.35 + Math.random() * 0.35,
+          maxLife: 0.7,
+        });
+      }
+    }
+
+    addFloater(x, y, text, color = '#ffe5b0', size = 14) {
+      this.floaters.push({ x, y, text, color, size, vy: 36, life: 1.25, maxLife: 1.25 });
+    }
+
+    spawnPulse(x1, y1, x2, y2, color) {
+      this.pulses.push({ x1, y1, x2, y2, color, t: 0 });
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
