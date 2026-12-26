@@ -2350,6 +2350,44 @@
       ctx.restore();
     }
 
+    renderParticlesAndFloaters(ctx) {
+      for (const p of this.particles) {
+        const a = clamp(p.life / p.maxLife, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * a, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const f of this.floaters) {
+        const a = clamp(f.life / (f.maxLife * 0.45), 0, 1);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.font = `800 ${f.size}px ui-monospace, Menlo, monospace`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(10, 7, 5, 0.9)';
+        ctx.strokeText(f.text, f.x, f.y);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, f.x, f.y);
+        ctx.restore();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Main Loop
+    // -------------------------------------------------------------------------
+    loop(ts) {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastFrame) / 1000));
+      this.lastFrame = ts;
+      this.update(dt);
+      this.render();
+      requestAnimationFrame((nextTs) => this.loop(nextTs));
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
