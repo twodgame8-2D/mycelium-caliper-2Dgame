@@ -1272,6 +1272,104 @@
       this.bannerTimer = duration;
     }
 
+    // -------------------------------------------------------------------------
+    // HUD Updates
+    // -------------------------------------------------------------------------
+    updateHUD() {
+      this.ui.stageLabel.textContent = this.level.badge;
+      this.ui.stageName.textContent = this.level.name;
+
+      // Quota pips
+      let pipsHtml = '';
+      for (let i = 0; i < this.level.quota; i++) {
+        pipsHtml += `<span class="quota-pip${i < this.sortedCount ? ' filled' : ''}"></span>`;
+      }
+      this.ui.quotaPips.innerHTML = pipsHtml;
+      this.ui.quotaText.textContent = `${this.sortedCount}/${this.level.quota}`;
+
+      // Move budget
+      this.ui.moves.textContent = String(this.moveBudget);
+      this.ui.movesMax.textContent = `/${this.maxBudget}`;
+      this.ui.cycleSteps.textContent = `CYCLE: ${this.cycleSteps}`;
+      const pct = clamp((this.moveBudget / this.maxBudget) * 100, 0, 100);
+      this.ui.movesBar.style.width = `${pct}%`;
+      this.ui.budgetPlate.classList.toggle('low', this.moveBudget <= 6);
+
+      // Integrity pips
+      let intHtml = '';
+      for (let i = 0; i < this.maxIntegrity; i++) {
+        intHtml += `<span class="integrity-pip${i < this.integrity ? ' alive' : ''}"></span>`;
+      }
+      this.ui.integrityPips.innerHTML = intHtml;
+
+      // Score
+      this.ui.score.textContent = String(this.score);
+
+      // Jaw ticks
+      const partHere = !this.carriedPart && this.player.row === 0
+        ? this.parts.find((p) => p.col === this.player.col)
+        : null;
+      const nearbyPart = !this.carriedPart
+        ? this.parts.find((p) => p.col === this.player.col)
+        : null;
+
+      this.ui.jawScale.querySelectorAll('.jaw-tick').forEach((btn) => {
+        const w = Number(btn.dataset.width);
+        btn.classList.toggle('active', w === this.player.jawWidth);
+        btn.classList.toggle('exact-target', Boolean(nearbyPart && w === nearbyPart.width));
+      });
+
+      // Action lever & status readout
+      const lever = this.ui.actionBtn;
+      const pill = this.ui.statusPill;
+      lever.classList.remove('ready-exact', 'ready-mismatch');
+      pill.classList.remove('exact', 'warn');
+
+      if (this.carriedPart) {
+        const binW = this.level.bins[this.player.col];
+        const targetLabel = WIDTH_SPECS[this.carriedPart.width].label;
+        if (this.player.row === 2 && binW === this.carriedPart.width) {
+          this.ui.actionLabel.textContent = `SORT ${targetLabel}`;
+          lever.classList.add('ready-exact');
+          pill.textContent = 'EXACT CHUTE · +REFUND';
+          pill.classList.add('exact');
+        } else if (this.player.row === 2) {
+          this.ui.actionLabel.textContent = 'WRONG BIN';
+          lever.classList.add('ready-mismatch');
+          pill.textContent = `NEED ${targetLabel} CHUTE`;
+          pill.classList.add('warn');
+        } else {
+          this.ui.actionLabel.textContent = 'CARRYING';
+          pill.textContent = `LOCKED ${targetLabel} → CHUTE`;
+          pill.classList.add('exact');
+        }
+      } else if (partHere) {
+        const pLabel = WIDTH_SPECS[partHere.width].label;
+        if (this.player.jawWidth === partHere.width) {
+          this.ui.actionLabel.textContent = `CLAMP ${pLabel}`;
+          lever.classList.add('ready-exact');
+          pill.textContent = `EXACT FIT · ${pLabel}`;
+          pill.classList.add('exact');
+        } else {
+          const hint = this.player.jawWidth < partHere.width ? 'WIDER ▸' : '◂ NARROWER';
+          this.ui.actionLabel.textContent = 'MISMATCH';
+          lever.classList.add('ready-mismatch');
+          pill.textContent = `${hint} (${pLabel})`;
+          pill.classList.add('warn');
+        }
+      } else {
+        this.ui.actionLabel.textContent = 'CLAMP';
+        if (nearbyPart && nearbyPart.width === this.player.jawWidth) {
+          pill.textContent = `CALIBRATED · DRIVE UP ↑`;
+          pill.classList.add('exact');
+        } else if (nearbyPart) {
+          pill.textContent = `PART ABOVE: ${WIDTH_SPECS[nearbyPart.width].label}`;
+        } else {
+          pill.textContent = this.sporesAwake ? 'SPORES ACTIVE' : 'TUTORIAL CALM';
+        }
+      }
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
