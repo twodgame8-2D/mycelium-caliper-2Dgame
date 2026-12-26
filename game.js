@@ -1660,6 +1660,79 @@
       ctx.restore();
     }
 
+    renderAmbientGrove(ctx) {
+      // Swaying hanging mycelial roots
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const r of this.roots) {
+        const sway = Math.sin(this.time * 0.9 + r.phase) * 7;
+        ctx.strokeStyle = 'rgba(72, 54, 38, 0.65)';
+        ctx.lineWidth = r.width;
+        ctx.beginPath();
+        ctx.moveTo(r.x, 22);
+        ctx.quadraticCurveTo(r.x + r.bend * 0.5 + sway * 0.5, r.len * 0.55, r.x + r.bend + sway, r.len);
+        ctx.stroke();
+
+        // Bioluminescent root tip dewdrop
+        ctx.fillStyle = 'rgba(242, 197, 103, 0.45)';
+        ctx.beginPath();
+        ctx.arc(r.x + r.bend + sway, r.len, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Background glowing mushrooms
+      for (const m of this.mushrooms) {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.tilt);
+        const breathe = 0.85 + Math.sin(this.time * 1.4 + m.x * 0.02) * 0.15;
+        const glowColor = m.glow === 'amber' ? `rgba(242, 180, 83, ${0.14 * breathe})` : `rgba(79, 209, 165, ${0.13 * breathe})`;
+        const g = ctx.createRadialGradient(0, -m.h * 0.65, 6, 0, -m.h * 0.65, m.w * 1.35);
+        g.addColorStop(0, glowColor);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, -m.h * 0.65, m.w * 1.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stalk
+        ctx.fillStyle = '#3b2f24';
+        ctx.beginPath();
+        ctx.moveTo(-m.w * 0.12, 0);
+        ctx.quadraticCurveTo(-m.w * 0.08, -m.h * 0.45, -m.w * 0.09, -m.h * 0.65);
+        ctx.lineTo(m.w * 0.09, -m.h * 0.65);
+        ctx.quadraticCurveTo(m.w * 0.08, -m.h * 0.45, m.w * 0.14, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing underside gills
+        ctx.fillStyle = m.glow === 'amber' ? 'rgba(242, 197, 103, 0.48)' : 'rgba(79, 209, 165, 0.44)';
+        ctx.beginPath();
+        ctx.ellipse(0, -m.h * 0.62, m.w * 0.48, m.h * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cap
+        ctx.fillStyle = m.glow === 'amber' ? '#523420' : '#233b35';
+        ctx.beginPath();
+        ctx.ellipse(0, -m.h * 0.66, m.w * 0.52, m.h * 0.28, 0, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Floating spore motes
+      for (const mo of this.motes) {
+        const mx = mo.x + Math.sin(this.time * 0.8 + mo.phase) * mo.sway;
+        ctx.fillStyle = mo.hue === 'amber'
+          ? `rgba(246, 206, 118, ${mo.alpha})`
+          : `rgba(105, 224, 184, ${mo.alpha * 0.85})`;
+        ctx.beginPath();
+        ctx.arc(mx, mo.y, mo.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
