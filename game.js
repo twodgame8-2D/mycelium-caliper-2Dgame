@@ -910,6 +910,66 @@
       }
     }
 
+    // -------------------------------------------------------------------------
+    // Player Actions & Rules
+    // -------------------------------------------------------------------------
+    spendSteps(count) {
+      this.moveBudget = Math.max(0, this.moveBudget - count);
+      this.cycleSteps += count;
+    }
+
+    checkOutOfMoves() {
+      const canRescueSort =
+        this.carriedPart &&
+        this.carriedPart.exactClamp &&
+        this.player.row === 2 &&
+        this.level.bins[this.player.col] === this.carriedPart.width;
+
+      if (this.moveBudget <= 0 && this.mode === 'playing' && !canRescueSort) {
+        this.triggerDefeat('OUT OF MOVES', 'Your hyphae-network move budget ran dry. Exact matches refund your steps!');
+      } else if (canRescueSort && this.moveBudget <= 0 && this.mode === 'playing') {
+        this.addFloater(this.player.x, this.player.y - 54, 'LAST STEP! PRESS SPACE TO REFUND', '#7df5cc', 13);
+      }
+    }
+
+    moveBy(dc, dr) {
+      if (this.mode !== 'playing') return;
+      const nc = this.player.col + dc;
+      const nr = this.player.row + dr;
+      if (nc < 0 || nc >= this.level.cols || nr < 0 || nr >= this.level.rows) {
+        // Subtle bump feedback against cavern boundary
+        this.player.recoilX = dc * 10;
+        this.player.recoilY = dr * 10;
+        this.sound.mismatch();
+        return;
+      }
+
+      const prevCol = this.player.col;
+      const prevRow = this.player.row;
+
+      // Check collision with active dormant spore dead-end
+      const hitSpore = this.getActiveSporeAt(nc, nr);
+      if (hitSpore) {
+        this.player.recoilX = dc * 20;
+        this.player.recoilY = dr * 20;
+        this.onSporeHit(hitSpore, prevCol, prevRow);
+        return;
+      }
+
+      this.player.col = nc;
+      this.player.row = nr;
+      this.spendSteps(1);
+      this.sound.drive();
+
+      const from = this.nodeToScene(prevCol, prevRow);
+      const to = this.nodeToScene(nc, nr);
+      this.spawnPulse(from.x, from.y, to.x, to.y, '#e8a849');
+      this.spawnBurst(to.x, to.y, '#e8a849', 5, 70);
+
+      this.updateHUD();
+      this.checkOutOfMoves();
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
