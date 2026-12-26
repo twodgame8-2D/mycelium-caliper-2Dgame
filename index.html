@@ -56,6 +56,28 @@
       </div>
     </header>
 
+    <!-- Bottom Instrument Dock -->
+    <footer id="hud-bottom" class="hud-layer hidden">
+      <div class="dock-inner">
+        <div class="vernier-control" aria-label="Vernier jaw width control">
+          <span class="dock-label">VERNIER JAWS</span>
+          <button type="button" id="btn-jaw-dec" class="step-btn" title="Narrower (Q / [)" aria-label="Narrower jaws">−</button>
+          <div class="jaw-scale" id="jaw-scale"></div>
+          <button type="button" id="btn-jaw-inc" class="step-btn" title="Wider (E / ])" aria-label="Wider jaws">+</button>
+        </div>
+
+        <button type="button" id="btn-action" class="action-lever">
+          <span class="action-label" id="action-label">CLAMP</span>
+          <span class="action-hint">SPACE</span>
+        </button>
+
+        <div class="status-readout">
+          <span class="status-pill" id="hud-status-pill">READY</span>
+          <span class="key-hints">WASD/Arrows Drive · Q/E Jaws · Space Act · R Reset</span>
+        </div>
+      </div>
+    </footer>
+
   </div>
 </body>
 </html>
