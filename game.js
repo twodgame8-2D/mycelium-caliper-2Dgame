@@ -869,6 +869,47 @@
       });
     }
 
+    nextQueuedWidth() {
+      if (this.partQueue.length === 0) {
+        const pool = this.level.allowedWidths;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      return this.partQueue.shift();
+    }
+
+    refillIncomingParts() {
+      const remainingNeeded = this.level.quota - this.sortedCount - (this.carriedPart ? 1 : 0);
+      while (this.parts.length < Math.min(this.level.maxParts, Math.max(0, remainingNeeded))) {
+        const occupied = new Set(this.parts.map((p) => p.col));
+        // Avoid spawning on top of an active bloom spore
+        const sporeCols = new Set(
+          this.spores
+            .filter((s) => s.awake && s.row === 0 && s.col >= 0 && s.col < this.level.cols)
+            .map((s) => s.col)
+        );
+        const candidates = [];
+        for (let c = 0; c < this.level.cols; c++) {
+          if (!occupied.has(c) && !sporeCols.has(c)) candidates.push(c);
+        }
+        if (candidates.length === 0) break;
+
+        // Pick a well-spaced column
+        const col = candidates[Math.floor(Math.random() * candidates.length)];
+        const width = this.nextQueuedWidth();
+        const targetPos = this.nodeToScene(col, 0);
+        this.parts.push({
+          id: this.partIdSeq++,
+          col,
+          originCol: col,
+          width,
+          dropOffset: -90,
+          x: targetPos.x,
+          y: targetPos.y - 90,
+          bobPhase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
