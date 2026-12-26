@@ -2426,6 +2426,105 @@
       return best;
     }
 
+    bindEvents() {
+      window.addEventListener('resize', () => this.resize());
+
+      // Keyboard controls
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key)) {
+          e.preventDefault();
+        }
+
+        const key = e.key.toLowerCase();
+        if (key === 'm') {
+          const muted = this.sound.toggle();
+          this.ui.muteBtn.classList.toggle('muted', muted);
+          return;
+        }
+        if (key === 'r' && (this.mode === 'playing' || this.mode === 'gameOver' || this.mode === 'levelClear')) {
+          this.loadLevel(this.levelIndex, true);
+          return;
+        }
+
+        if (this.mode === 'menu' && (key === 'enter' || key === ' ')) {
+          this.loadLevel(0, true);
+          return;
+        }
+        if (this.mode !== 'playing') return;
+
+        if (key === 'arrowleft' || key === 'a') this.moveBy(-1, 0);
+        else if (key === 'arrowright' || key === 'd') this.moveBy(1, 0);
+        else if (key === 'arrowup' || key === 'w') this.moveBy(0, -1);
+        else if (key === 'arrowdown' || key === 's') this.moveBy(0, 1);
+        else if (key === 'q' || key === '[' || key === '-') this.adjustJaw(-1);
+        else if (key === 'e' || key === ']' || key === '=') this.adjustJaw(1);
+        else if (key === ' ' || key === 'enter') this.performAction();
+        else if (['1', '2', '3', '4', '5'].includes(key)) {
+          const idx = Number(key) - 1;
+          if (idx < this.level.allowedWidths.length) this.setJawWidth(idx);
+        }
+      });
+
+      // Mouse / pointer steering & clamping
+      this.canvas.addEventListener('mousemove', (e) => {
+        if (this.mode !== 'playing') {
+          this.hoverNode = null;
+          return;
+        }
+        const pt = this.clientToScene(e.clientX, e.clientY);
+        this.hoverNode = this.findNearestNode(pt.x, pt.y);
+      });
+
+      this.canvas.addEventListener('mouseleave', () => {
+        this.hoverNode = null;
+      });
+
+      this.canvas.addEventListener('pointerdown', (e) => {
+        if (this.mode !== 'playing') return;
+        const pt = this.clientToScene(e.clientX, e.clientY);
+        const target = this.findNearestNode(pt.x, pt.y);
+        if (!target) return;
+
+        if (target.col === this.player.col && target.row === this.player.row) {
+          this.performAction();
+          return;
+        }
+
+        // Step one crisp move toward clicked node along dominant axis
+        const dc = target.col - this.player.col;
+        const dr = target.row - this.player.row;
+        if (Math.abs(dc) >= Math.abs(dr)) {
+          this.moveBy(Math.sign(dc), 0);
+        } else {
+          this.moveBy(0, Math.sign(dr));
+        }
+      });
+
+      // Mouse wheel adjusts vernier jaws smoothly
+      this.canvas.addEventListener(
+        'wheel',
+        (e) => {
+          if (this.mode !== 'playing') return;
+          e.preventDefault();
+          if (Math.abs(e.deltaY) < 4) return;
+          this.adjustJaw(e.deltaY < 0 ? 1 : -1);
+        },
+        { passive: false }
+      );
+
+      // Dock buttons
+      document.getElementById('btn-jaw-dec').addEventListener('click', () => this.adjustJaw(-1));
+      document.getElementById('btn-jaw-inc').addEventListener('click', () => this.adjustJaw(1));
+      document.getElementById('btn-action').addEventListener('click', () => this.performAction());
+
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        const muted = this.sound.toggle();
+        this.ui.muteBtn.classList.toggle('muted', muted);
+      });
+      document.getElementById('btn-restart-hud').addEventListener('click', () => {
+        if (this.mode === 'playing') this.loadLevel(this.levelIndex, true);
+      });
+    }
   }
 
   window.addEventListener('DOMContentLoaded', () => {
