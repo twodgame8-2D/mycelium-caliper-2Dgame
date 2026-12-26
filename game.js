@@ -1733,6 +1733,144 @@
       }
     }
 
+    renderHyphaeNetwork(ctx) {
+      const m = this.getGridMetrics();
+
+      // Label row strata subtly along upper-left edge of chamber frame
+      ctx.save();
+      ctx.font = '700 9.5px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = 'rgba(212, 180, 124, 0.44)';
+      ctx.textAlign = 'left';
+      ctx.fillText('ARRAY FEEDERS', 112, m.rowY[0] - 58);
+      ctx.fillText('HYPHAE JUNCTION', 112, m.rowY[1] - 56);
+      ctx.fillText('TOLERANCE CHUTES', 112, m.rowY[2] + 82);
+      ctx.restore();
+
+      const drawTube = (x1, y1, x2, y2, innerColor = 'rgba(232, 174, 82, 0.42)', width = 10) => {
+        ctx.save();
+        ctx.lineCap = 'round';
+        // Outer dark chitin sheath
+        ctx.strokeStyle = '#0e0a08';
+        ctx.lineWidth = width + 8;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Brass-bark rail body
+        ctx.strokeStyle = '#3b2e22';
+        ctx.lineWidth = width + 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Glowing hyphae inner vein
+        ctx.strokeStyle = innerColor;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Dead-end spur alcoves extending left & right from central row
+      const leftSpur = this.nodeToScene(-1, 1);
+      const leftEdge = this.nodeToScene(0, 1);
+      const rightEdge = this.nodeToScene(m.cols - 1, 1);
+      const rightSpur = this.nodeToScene(m.cols, 1);
+      drawTube(leftSpur.x + 28, leftSpur.y, leftEdge.x, leftEdge.y, 'rgba(223, 91, 118, 0.38)', 8);
+      drawTube(rightEdge.x, rightEdge.y, rightSpur.x - 28, rightSpur.y, 'rgba(223, 91, 118, 0.38)', 8);
+
+      // Horizontal rails (Row 0, Row 1, Row 2)
+      for (let r = 0; r < 3; r++) {
+        const y = m.rowY[r];
+        const tone = r === 1 ? 'rgba(242, 180, 83, 0.5)' : 'rgba(212, 180, 124, 0.34)';
+        drawTube(m.startX, y, m.startX + (m.cols - 1) * m.cellX, y, tone, r === 1 ? 11 : 9);
+      }
+
+      // Vertical caliper array conduits
+      for (let c = 0; c < m.cols; c++) {
+        const x = m.startX + c * m.cellX;
+        // Top feeder stalk rising into cavern ceiling
+        drawTube(x, 82, x, m.rowY[0], 'rgba(105, 224, 184, 0.25)', 6);
+        // Main playable column rails
+        drawTube(x, m.rowY[0], x, m.rowY[2], 'rgba(212, 180, 124, 0.36)', 9);
+      }
+
+      // Traveling nutrient light beads along row 1
+      ctx.save();
+      for (let i = 0; i < 6; i++) {
+        const t = (this.time * 0.16 + i / 6) % 1;
+        const x = lerp(m.startX, m.startX + (m.cols - 1) * m.cellX, t);
+        ctx.fillStyle = 'rgba(246, 208, 122, 0.65)';
+        ctx.beginPath();
+        ctx.arc(x, m.rowY[1], 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Highlight guide vein from carried part to matching chute (stronger in Stage 1)
+      if (this.carriedPart && (this.level.hasGuideBeam || this.player.row === 1)) {
+        const targetCol = this.level.bins.indexOf(this.carriedPart.width);
+        const targetNode = this.nodeToScene(targetCol, 2);
+        ctx.save();
+        ctx.strokeStyle = this.level.hasGuideBeam
+          ? 'rgba(79, 209, 165, 0.65)'
+          : 'rgba(79, 209, 165, 0.28)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 7]);
+        ctx.lineDashOffset = -this.time * 36;
+        ctx.beginPath();
+        ctx.moveTo(this.player.x, this.player.y + 18);
+        ctx.lineTo(targetNode.x, this.player.y + 18);
+        ctx.lineTo(targetNode.x, targetNode.y - 26);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Junction node sockets
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < m.cols; c++) {
+          const p = this.nodeToScene(c, r);
+          const isCurrent = this.mode === 'playing' && this.player.col === c && this.player.row === r;
+          ctx.save();
+          ctx.fillStyle = '#1b140f';
+          ctx.strokeStyle = isCurrent ? 'rgba(246, 208, 122, 0.9)' : 'rgba(212, 180, 124, 0.42)';
+          ctx.lineWidth = isCurrent ? 2.5 : 1.6;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r === 1 ? 18 : 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isCurrent ? '#f6cb6f' : 'rgba(212, 180, 124, 0.28)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Dead-end alcove socket caps
+      [leftSpur, rightSpur].forEach((sp, i) => {
+        ctx.save();
+        ctx.fillStyle = '#241216';
+        ctx.strokeStyle = 'rgba(223, 91, 118, 0.52)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sp.x + (i === 0 ? 12 : -12), sp.y, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(223, 91, 118, 0.45)';
+        ctx.font = '700 8px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('DEAD', sp.x + (i === 0 ? 12 : -12), sp.y + 38);
+        ctx.fillText('END', sp.x + (i === 0 ? 12 : -12), sp.y + 47);
+        ctx.restore();
+      });
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
