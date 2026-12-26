@@ -970,6 +970,32 @@
       this.checkOutOfMoves();
     }
 
+    adjustJaw(delta) {
+      if (this.mode !== 'playing') return;
+      const maxW = this.level.allowedWidths.length - 1;
+      const target = clamp(this.player.jawWidth + delta, 0, maxW);
+      if (target === this.player.jawWidth) return;
+      this.setJawWidth(target);
+    }
+
+    setJawWidth(targetWidth) {
+      if (this.mode !== 'playing') return;
+      const maxW = this.level.allowedWidths.length - 1;
+      const target = clamp(targetWidth, 0, maxW);
+      const stepDiff = Math.abs(target - this.player.jawWidth);
+      if (stepDiff === 0) return;
+
+      // Charge exact notch distance
+      this.player.jawWidth = target;
+      this.spendSteps(stepDiff);
+      this.sound.jawTick(target);
+
+      const spec = WIDTH_SPECS[target];
+      this.spawnBurst(this.player.x, this.player.y - 24, spec.color, 4, 55);
+      this.updateHUD();
+      this.checkOutOfMoves();
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
