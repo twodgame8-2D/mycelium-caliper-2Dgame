@@ -2388,6 +2388,44 @@
       requestAnimationFrame((nextTs) => this.loop(nextTs));
     }
 
+    // -------------------------------------------------------------------------
+    // Input Handling & Responsive Resize
+    // -------------------------------------------------------------------------
+    resize() {
+      const rect = this.canvas.parentElement.getBoundingClientRect();
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.viewW = Math.max(320, rect.width);
+      this.viewH = Math.max(240, rect.height);
+      this.canvas.width = Math.round(this.viewW * this.dpr);
+      this.canvas.height = Math.round(this.viewH * this.dpr);
+
+      const scaleX = this.viewW / SCENE_W;
+      const scaleY = this.viewH / SCENE_H;
+      this.scale = Math.min(scaleX, scaleY);
+      this.offsetX = (this.viewW - SCENE_W * this.scale) / 2;
+      this.offsetY = (this.viewH - SCENE_H * this.scale) / 2;
+    }
+
+    findNearestNode(sx, sy, maxDist = 72) {
+      let best = null;
+      let bestD = maxDist;
+      for (let r = 0; r < this.level.rows; r++) {
+        for (let c = 0; c < this.level.cols; c++) {
+          const p = this.nodeToScene(c, r);
+          const d = dist(sx, sy, p.x, p.y);
+          // Slightly generous hit target for top parts & bottom chutes
+          const binD = r === 2 ? dist(sx, sy, p.x, p.y + 42) : d;
+          const partD = r === 0 ? dist(sx, sy, p.x, p.y - 20) : d;
+          const effective = Math.min(d, binD, partD);
+          if (effective < bestD) {
+            bestD = effective;
+            best = { col: c, row: r };
+          }
+        }
+      }
+      return best;
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
