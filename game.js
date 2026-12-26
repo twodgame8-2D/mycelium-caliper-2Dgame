@@ -1891,6 +1891,70 @@
       ctx.restore();
     }
 
+    renderSortingBins(ctx) {
+      for (let c = 0; c < this.level.cols; c++) {
+        const wIdx = this.level.bins[c];
+        const spec = WIDTH_SPECS[wIdx];
+        const pos = this.nodeToScene(c, 2);
+        const isMatch = this.carriedPart && this.carriedPart.width === wIdx;
+        const pulse = isMatch ? 0.6 + Math.sin(this.time * 6) * 0.4 : 0;
+
+        ctx.save();
+        ctx.translate(pos.x, pos.y + 34);
+
+        // Glowing aura if matching carried part
+        if (isMatch) {
+          const ag = ctx.createRadialGradient(0, 6, 8, 0, 6, 74);
+          ag.addColorStop(0, `rgba(79, 209, 165, ${0.38 * pulse + 0.14})`);
+          ag.addColorStop(1, 'rgba(79, 209, 165, 0)');
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.arc(0, 6, 74, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Brass chute housing
+        const boxW = Math.max(98, spec.px + 34);
+        const boxH = 54;
+        ctx.fillStyle = isMatch ? '#1d322b' : '#211813';
+        ctx.strokeStyle = isMatch ? '#7bf0c8' : 'rgba(212, 180, 124, 0.46)';
+        ctx.lineWidth = isMatch ? 2.6 : 1.6;
+        roundRectPath(ctx, -boxW / 2, -6, boxW, boxH, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Recessed caliper tolerance slot matching exact physical pixel width!
+        ctx.fillStyle = '#0d0907';
+        roundRectPath(ctx, -spec.px / 2, -10, spec.px, 14, 4);
+        ctx.fill();
+        ctx.strokeStyle = spec.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Slot tick notches
+        ctx.strokeStyle = isMatch ? '#8bf2ce' : 'rgba(240, 230, 210, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-spec.px / 2, -15);
+        ctx.lineTo(-spec.px / 2, 7);
+        ctx.moveTo(spec.px / 2, -15);
+        ctx.lineTo(spec.px / 2, 7);
+        ctx.stroke();
+
+        // Tolerance label
+        ctx.fillStyle = isMatch ? '#b9ffe6' : spec.color;
+        ctx.font = '800 15px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(spec.label, 0, 26);
+
+        ctx.fillStyle = 'rgba(210, 195, 174, 0.65)';
+        ctx.font = '600 8.5px ui-monospace, Menlo, monospace';
+        ctx.fillText(isMatch ? 'EXACT BIN' : 'TOLERANCE', 0, 40);
+
+        ctx.restore();
+      }
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
