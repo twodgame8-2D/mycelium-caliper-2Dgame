@@ -2524,6 +2524,57 @@
       document.getElementById('btn-restart-hud').addEventListener('click', () => {
         if (this.mode === 'playing') this.loadLevel(this.levelIndex, true);
       });
+
+      // Touch swipe steering for mobile browsers
+      let touchStart = null;
+      this.canvas.addEventListener(
+        'touchstart',
+        (e) => {
+          if (this.mode !== 'playing' || e.touches.length !== 1) return;
+          touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        },
+        { passive: true }
+      );
+      this.canvas.addEventListener(
+        'touchend',
+        (e) => {
+          if (this.mode !== 'playing' || !touchStart || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - touchStart.x;
+          const dy = e.changedTouches[0].clientY - touchStart.y;
+          touchStart = null;
+          if (Math.hypot(dx, dy) < 28) return;
+          if (Math.abs(dx) >= Math.abs(dy)) this.moveBy(Math.sign(dx), 0);
+          else this.moveBy(0, Math.sign(dy));
+        },
+        { passive: true }
+      );
+
+      // Menu buttons
+      document.getElementById('btn-play').addEventListener('click', () => this.loadLevel(0, true));
+      document.querySelectorAll('.stage-pill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.stage || 0);
+          this.loadLevel(idx, true);
+        });
+      });
+
+      // Result overlay buttons
+      this.ui.resultPrimary.addEventListener('click', () => {
+        if (this.mode === 'levelClear') this.loadLevel(this.levelIndex + 1, true);
+        else if (this.mode === 'victory') this.loadLevel(0, true);
+        else this.loadLevel(this.levelIndex, true);
+      });
+      this.ui.resultSecondary.addEventListener('click', () => {
+        if (this.mode === 'gameOver') this.loadLevel(0, true);
+        else this.loadLevel(this.levelIndex, true);
+      });
+      document.getElementById('btn-result-menu').addEventListener('click', () => {
+        this.mode = 'menu';
+        this.ui.overlayResult.classList.add('hidden');
+        this.ui.hudTop.classList.add('hidden');
+        this.ui.hudBottom.classList.add('hidden');
+        this.ui.overlayMenu.classList.remove('hidden');
+      });
     }
   }
 
