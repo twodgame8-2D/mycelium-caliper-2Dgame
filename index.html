@@ -10,6 +10,52 @@
   <div id="game-shell">
     <canvas id="game-canvas" aria-label="Mycelium Caliper 2D Canvas Game"></canvas>
 
+    <!-- Minimal Top HUD -->
+    <header id="hud-top" class="hud-layer hidden">
+      <div class="hud-group hud-left">
+        <div class="brass-plate stage-plate">
+          <span class="plate-label" id="hud-stage-label">STAGE 1 / 2</span>
+          <span class="plate-title" id="hud-stage-name">Tutorial Grove</span>
+        </div>
+        <div class="brass-plate quota-plate">
+          <span class="plate-label">SORTED</span>
+          <div class="quota-pips" id="hud-quota-pips" aria-label="Sorted parts quota"></div>
+          <span class="plate-value" id="hud-quota-text">0/5</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="brass-plate budget-plate" id="hud-budget-plate">
+          <div class="budget-top-row">
+            <span class="plate-label">MOVE BUDGET</span>
+            <span class="refund-preview" id="hud-cycle-steps">CYCLE: 0</span>
+          </div>
+          <div class="budget-main-row">
+            <span class="budget-number" id="hud-moves">22</span>
+            <div class="budget-bar-wrap">
+              <div class="budget-bar-fill" id="hud-moves-bar"></div>
+            </div>
+            <span class="budget-max" id="hud-moves-max">/22</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="brass-plate integrity-plate">
+          <span class="plate-label">INTEGRITY</span>
+          <div class="integrity-pips" id="hud-integrity-pips"></div>
+        </div>
+        <div class="brass-plate score-plate">
+          <span class="plate-label">SCORE</span>
+          <span class="plate-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-actions">
+          <button type="button" id="btn-mute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">♪</button>
+          <button type="button" id="btn-restart-hud" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
+        </div>
+      </div>
+    </header>
+
   </div>
 </body>
 </html>
