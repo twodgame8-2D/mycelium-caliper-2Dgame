@@ -1448,6 +1448,91 @@
       this.updateParticles(dt);
     }
 
+    updateSpores(dt) {
+      for (const s of this.spores) {
+        s.pulsePhase += dt * 3.2;
+
+        if (s.type === 'patrol') {
+          const dest = this.nodeToScene(s.col, s.row);
+          s.x = lerp(s.x, dest.x, 1 - Math.exp(-10 * dt));
+          s.y = lerp(s.y, dest.y, 1 - Math.exp(-10 * dt));
+
+          if (!s.awake) continue;
+
+          s.timer -= dt;
+          const nextIdx = (s.pathIdx + 1) % s.path.length;
+          const nextNode = s.path[nextIdx];
+          s.nextCol = nextNode.col;
+          s.nextRow = nextNode.row;
+
+          if (s.timer <= s.telegraph && !s.warned) {
+            s.warned = true;
+            this.sound.sporeWarn();
+          }
+
+          if (s.timer <= 0) {
+            // Avoid stacking directly onto another active patrol spore
+            const occupied = this.spores.some(
+              (o) => o !== s && o.awake && o.type === 'patrol' && o.col === nextNode.col && o.row === nextNode.row
+            );
+            if (!occupied) {
+              s.pathIdx = nextIdx;
+              s.col = nextNode.col;
+              s.row = nextNode.row;
+            }
+            s.timer = s.interval;
+            s.warned = false;
+
+            if (s.col === this.player.col && s.row === this.player.row) {
+              this.onSporeHit(s, this.cycleOrigin.col, this.cycleOrigin.row);
+            }
+          }
+        } else if (s.type === 'bloom') {
+          if (!s.awake) continue;
+          s.timer -= dt;
+          if (s.timer <= s.telegraph && !s.warned) {
+            s.warned = true;
+            // Choose next target that isn't the player's only required bin or occupied by a part
+            let chosenIdx = s.nextIdx;
+            for (let k = 0; k < s.targets.length; k++) {
+              const candIdx = (s.targetIdx + 1 + k) % s.targets.length;
+              const cand = s.targets[candIdx];
+              const hasPart = cand.row === 0 && this.parts.some((p) => p.col === cand.col);
+              const isNeededBin =
+                cand.row === 2 && this.carriedPart && this.level.bins[cand.col] === this.carriedPart.width;
+              if (!hasPart && !isNeededBin) {
+                chosenIdx = candIdx;
+                break;
+              }
+            }
+            s.nextIdx = chosenIdx;
+            const nt = s.targets[chosenIdx];
+            s.nextCol = nt.col;
+            s.nextRow = nt.row;
+            this.sound.sporeWarn();
+          }
+          if (s.timer <= 0) {
+            s.targetIdx = s.nextIdx;
+            const t = s.targets[s.targetIdx];
+            s.col = t.col;
+            s.row = t.row;
+            const pos = this.nodeToScene(t.col, t.row);
+            s.x = pos.x;
+            s.y = pos.y;
+            s.bloomAlpha = 0.2;
+            s.timer = s.interval;
+            s.warned = false;
+            this.spawnBurst(s.x, s.y, '#c94b67', 10, 80);
+
+            if (s.col === this.player.col && s.row === this.player.row) {
+              this.onSporeHit(s, this.player.col, 1);
+            }
+          }
+          s.bloomAlpha = lerp(s.bloomAlpha || 1, 1, 1 - Math.exp(-8 * dt));
+        }
+      }
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
