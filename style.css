@@ -682,3 +682,71 @@ body {
   border-color: rgba(212, 180, 124, 0.55);
 }
 
+/* Phase Banner */
+.phase-banner {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  pointer-events: none;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(26, 17, 15, 0.92);
+  border: 1px solid rgba(223, 91, 118, 0.72);
+  color: #ffb2c2;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  animation: bannerPulse 0.45s ease;
+}
+
+.phase-banner.teal {
+  border-color: rgba(79, 209, 165, 0.72);
+  color: #96f5d4;
+}
+
+@keyframes bannerPulse {
+  0% { opacity: 0; transform: translate(-50%, -8px) scale(0.95); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+/* Responsive tweaks */
+@media (max-width: 900px) {
+  .status-readout {
+    display: none;
+  }
+  .budget-plate {
+    min-width: 170px;
+  }
+  .stage-plate .plate-title {
+    font-size: 12px;
+  }
+  .jaw-tick {
+    min-width: 36px;
+    font-size: 10px;
+  }
+  .action-lever {
+    min-width: 110px;
+  }
+}
+
+@media (max-width: 640px) {
+  #hud-top {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .quota-plate .quota-pips {
+    display: none;
+  }
+  .how-grid,
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .dock-label {
+    display: none;
+  }
+}
