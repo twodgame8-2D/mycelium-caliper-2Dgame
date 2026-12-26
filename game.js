@@ -1213,6 +1213,65 @@
       }
     }
 
+    // -------------------------------------------------------------------------
+    // Win / Lose States
+    // -------------------------------------------------------------------------
+    triggerStageClear() {
+      const budgetBonus = this.moveBudget * 25;
+      this.score += budgetBonus;
+      this.totalScoreRun = this.score;
+      this.sound.stageClear();
+
+      const isFinal = this.levelIndex === LEVELS.length - 1;
+      this.mode = isFinal ? 'victory' : 'levelClear';
+
+      this.ui.resultBadge.textContent = isFinal ? 'EXPEDITION COMPLETE' : `STAGE ${this.levelIndex + 1} COMPLETE`;
+      this.ui.resultBadge.classList.remove('fail');
+      this.ui.resultTitle.textContent = isFinal ? 'Elder Mycelium Mastered!' : `${this.level.name} Cleared`;
+      this.ui.resultSubtitle.textContent = isFinal
+        ? 'All 5 hyphae-network chambers calibrated under strict move tolerance.'
+        : `Advance to Stage ${this.levelIndex + 2}: ${LEVELS[this.levelIndex + 1].name}.`;
+
+      this.ui.resultStats.innerHTML = `
+        <div class="stat-box"><span class="stat-label">PARTS SORTED</span><span class="stat-val accent">${this.sortedCount}/${this.level.quota}</span></div>
+        <div class="stat-box"><span class="stat-label">STEPS REFUNDED</span><span class="stat-val accent">+${this.stageRefunds}</span></div>
+        <div class="stat-box"><span class="stat-label">MOVES LEFT</span><span class="stat-val">${this.moveBudget}/${this.maxBudget}</span></div>
+        <div class="stat-box"><span class="stat-label">TOTAL SCORE</span><span class="stat-val">${this.score}</span></div>
+      `;
+
+      this.ui.resultPrimary.textContent = isFinal ? 'Play Again' : `Enter Stage ${this.levelIndex + 2}`;
+      this.ui.resultSecondary.textContent = 'Replay Stage';
+      this.ui.overlayResult.classList.remove('hidden');
+    }
+
+    triggerDefeat(badgeText, reason) {
+      this.mode = 'gameOver';
+      this.sound.gameOver();
+      this.ui.resultBadge.textContent = badgeText;
+      this.ui.resultBadge.classList.add('fail');
+      this.ui.resultTitle.textContent = 'Calibration Aborted';
+      this.ui.resultSubtitle.textContent = reason;
+
+      this.ui.resultStats.innerHTML = `
+        <div class="stat-box"><span class="stat-label">PARTS SORTED</span><span class="stat-val">${this.sortedCount}/${this.level.quota}</span></div>
+        <div class="stat-box"><span class="stat-label">EXACT REFUNDS</span><span class="stat-val accent">+${this.stageRefunds}</span></div>
+        <div class="stat-box"><span class="stat-label">INTEGRITY</span><span class="stat-val">${this.integrity}/${this.maxIntegrity}</span></div>
+        <div class="stat-box"><span class="stat-label">SCORE</span><span class="stat-val">${this.score}</span></div>
+      `;
+
+      this.ui.resultPrimary.textContent = 'Instant Restart (R)';
+      this.ui.resultSecondary.textContent = 'Try Stage 1';
+      this.ui.overlayResult.classList.remove('hidden');
+    }
+
+    showBanner(text, variant = 'spore', duration = 3.0) {
+      const el = this.ui.phaseBanner;
+      el.textContent = text;
+      el.classList.remove('hidden', 'teal');
+      if (variant === 'teal') el.classList.add('teal');
+      this.bannerTimer = duration;
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
