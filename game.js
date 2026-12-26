@@ -729,6 +729,146 @@
       this.bgCanvas = off;
     }
 
+    // -------------------------------------------------------------------------
+    // Level Management
+    // -------------------------------------------------------------------------
+    loadLevel(idx, enterPlaying = true) {
+      this.levelIndex = clamp(idx, 0, LEVELS.length - 1);
+      this.level = LEVELS[this.levelIndex];
+
+      this.sortedCount = 0;
+      this.moveBudget = this.level.budget;
+      this.maxBudget = this.level.budget;
+      this.integrity = this.level.integrity;
+      this.maxIntegrity = this.level.integrity;
+      this.cycleSteps = 0;
+      this.streak = 0;
+      this.stageRefunds = 0;
+      this.stageExactCount = 0;
+      this.stageMistakes = 0;
+      this.sporesAwake = this.level.sporesWakeAfterSorted === 0;
+      this.hitFlash = 0;
+      this.invulnTimer = 0;
+      this.shakeMag = 0;
+      this.refundFlashTimer = 0;
+      this.bannerTimer = 0;
+      this.ui.phaseBanner.classList.add('hidden');
+
+      if (this.levelIndex === 0) {
+        this.totalScoreRun = 0;
+        this.totalRefunds = 0;
+      }
+      this.score = this.levelIndex === 0 ? 0 : this.totalScoreRun;
+
+      const startPos = this.nodeToScene(this.level.startCol, this.level.startRow);
+      this.player.col = this.level.startCol;
+      this.player.row = this.level.startRow;
+      this.player.x = startPos.x;
+      this.player.y = startPos.y;
+      this.player.jawWidth = this.level.startWidth;
+      this.player.displayGap = WIDTH_SPECS[this.level.startWidth].px;
+      this.player.clampAnim = 0;
+      this.player.recoilX = 0;
+      this.player.recoilY = 0;
+      this.player.trail = [];
+
+      this.cycleOrigin = {
+        col: this.player.col,
+        row: this.player.row,
+        width: this.player.jawWidth,
+      };
+
+      this.parts = [];
+      this.carriedPart = null;
+      this.particles = [];
+      this.floaters = [];
+      this.pulses = [];
+      this.partQueue = [...this.level.initialQueue];
+
+      // Initialize dormant spore dead-ends
+      this.spores = this.level.initialSpores.map((s) => {
+        if (s.type === 'patrol') {
+          const p = s.path[s.pathIdx];
+          const pos = this.nodeToScene(p.col, p.row);
+          return {
+            ...s,
+            col: p.col,
+            row: p.row,
+            x: pos.x,
+            y: pos.y,
+            timer: s.interval,
+            warned: false,
+            nextCol: p.col,
+            nextRow: p.row,
+            awake: s.activeFromStart,
+            pulsePhase: Math.random() * Math.PI * 2,
+          };
+        }
+        if (s.type === 'bloom') {
+          const p = s.targets[s.targetIdx];
+          const pos = this.nodeToScene(p.col, p.row);
+          return {
+            ...s,
+            col: p.col,
+            row: p.row,
+            x: pos.x,
+            y: pos.y,
+            timer: s.interval,
+            warned: false,
+            nextIdx: (s.targetIdx + 1) % s.targets.length,
+            awake: s.activeFromStart,
+            bloomAlpha: 0.9,
+            pulsePhase: Math.random() * Math.PI * 2,
+          };
+        }
+        // Static flanking alcove dead-end
+        const pos = this.nodeToScene(s.col, s.row);
+        return {
+          ...s,
+          x: pos.x,
+          y: pos.y,
+          awake: s.activeFromStart,
+          pulsePhase: Math.random() * Math.PI * 2,
+        };
+      });
+
+      this.refillIncomingParts();
+      this.buildJawScaleButtons();
+      this.updateHUD();
+
+      if (enterPlaying) {
+        this.mode = 'playing';
+        this.ui.overlayMenu.classList.add('hidden');
+        this.ui.overlayResult.classList.add('hidden');
+        this.ui.hudTop.classList.remove('hidden');
+        this.ui.hudBottom.classList.remove('hidden');
+        if (this.levelIndex === 0) {
+          this.showBanner('CALIBRATE JAWS TO MATCH · SORT EXACT FOR STEP REFUND', 'teal', 3.8);
+        } else {
+          this.showBanner('HIGH-PRESSURE FINALE · MOVING SPORE DEAD-ENDS ACTIVE', 'spore', 3.4);
+        }
+      }
+    }
+
+    buildJawScaleButtons() {
+      const container = this.ui.jawScale;
+      container.innerHTML = '';
+      this.level.allowedWidths.forEach((wIdx) => {
+        const spec = WIDTH_SPECS[wIdx];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'jaw-tick';
+        btn.dataset.width = String(wIdx);
+        btn.textContent = spec.label;
+        btn.title = `Set jaws to ${spec.label} (Key ${wIdx + 1})`;
+        btn.addEventListener('click', () => {
+          if (this.mode !== 'playing') return;
+          this.setJawWidth(wIdx);
+        });
+        container.appendChild(btn);
+      });
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
