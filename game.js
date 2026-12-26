@@ -627,6 +627,108 @@
       }
     }
 
+    buildBackgroundTexture() {
+      const off = document.createElement('canvas');
+      off.width = SCENE_W;
+      off.height = SCENE_H;
+      const g = off.getContext('2d');
+
+      // Deep subterranean loam base gradient
+      const bg = g.createRadialGradient(SCENE_W / 2, SCENE_H * 0.46, 90, SCENE_W / 2, SCENE_H * 0.5, 760);
+      bg.addColorStop(0, '#271e18');
+      bg.addColorStop(0.5, '#19130f');
+      bg.addColorStop(1, '#0c0907');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, SCENE_W, SCENE_H);
+
+      // Subtle layered rock grain speckles
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * SCENE_W;
+        const y = Math.random() * SCENE_H;
+        const r = 0.6 + Math.random() * 1.8;
+        g.fillStyle = i % 3 === 0 ? 'rgba(218, 178, 120, 0.032)' : 'rgba(0, 0, 0, 0.16)';
+        g.fillRect(x, y, r, r);
+      }
+
+      // Faint background mycelial webbing
+      g.save();
+      g.lineCap = 'round';
+      for (let i = 0; i < 22; i++) {
+        const sx = Math.random() * SCENE_W;
+        const sy = Math.random() * SCENE_H;
+        g.strokeStyle = i % 2 === 0 ? 'rgba(212, 168, 92, 0.05)' : 'rgba(79, 209, 165, 0.04)';
+        g.lineWidth = 1 + Math.random() * 1.8;
+        g.beginPath();
+        g.moveTo(sx, sy);
+        let cx = sx;
+        let cy = sy;
+        for (let s = 0; s < 5; s++) {
+          cx += (Math.random() - 0.5) * 160;
+          cy += (Math.random() - 0.5) * 120;
+          g.quadraticCurveTo(
+            cx + (Math.random() - 0.5) * 60,
+            cy + (Math.random() - 0.5) * 60,
+            cx,
+            cy
+          );
+        }
+        g.stroke();
+      }
+      g.restore();
+
+      // Framed subterranean cavern arches (top + sides)
+      g.save();
+      g.fillStyle = '#110c09';
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(SCENE_W, 0);
+      g.lineTo(SCENE_W, 138);
+      g.quadraticCurveTo(1110, 96, 980, 120);
+      g.quadraticCurveTo(640, 42, 300, 118);
+      g.quadraticCurveTo(170, 94, 0, 144);
+      g.closePath();
+      g.fill();
+
+      // Left & right earthen cliff silhouettes
+      g.fillStyle = '#100c09';
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(84, 0);
+      g.quadraticCurveTo(54, 180, 72, 340);
+      g.quadraticCurveTo(32, 500, 92, SCENE_H);
+      g.lineTo(0, SCENE_H);
+      g.closePath();
+      g.fill();
+
+      g.beginPath();
+      g.moveTo(SCENE_W, 0);
+      g.lineTo(SCENE_W - 84, 0);
+      g.quadraticCurveTo(SCENE_W - 50, 195, SCENE_W - 76, 355);
+      g.quadraticCurveTo(SCENE_W - 36, 515, SCENE_W - 94, SCENE_H);
+      g.lineTo(SCENE_W, SCENE_H);
+      g.closePath();
+      g.fill();
+
+      // Soft rim light along cavern chamber floor
+      const floorGrad = g.createLinearGradient(0, 560, 0, SCENE_H);
+      floorGrad.addColorStop(0, 'rgba(18, 13, 10, 0)');
+      floorGrad.addColorStop(0.5, 'rgba(16, 12, 9, 0.72)');
+      floorGrad.addColorStop(1, 'rgba(9, 6, 4, 0.96)');
+      g.fillStyle = floorGrad;
+      g.fillRect(0, 560, SCENE_W, SCENE_H - 560);
+      g.restore();
+
+      // Brass measurement frame border etched faintly behind grid
+      g.save();
+      g.strokeStyle = 'rgba(212, 180, 124, 0.14)';
+      g.lineWidth = 1.5;
+      roundRectPath(g, 92, 118, SCENE_W - 184, 488, 28);
+      g.stroke();
+      g.restore();
+
+      this.bgCanvas = off;
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
