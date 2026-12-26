@@ -1153,6 +1153,66 @@
       }
     }
 
+    getActiveSporeAt(col, row) {
+      for (const s of this.spores) {
+        if (!s.awake) continue;
+        if (s.type === 'patrol' && s.col === col && s.row === row) return s;
+        if (s.type === 'bloom' && s.col === col && s.row === row) return s;
+      }
+      return null;
+    }
+
+    onSporeHit(spore, fallbackCol, fallbackRow) {
+      if (this.invulnTimer > 0 || this.mode !== 'playing') return;
+
+      this.invulnTimer = 1.0;
+      this.integrity = Math.max(0, this.integrity - 1);
+      this.moveBudget = Math.max(0, this.moveBudget - 2);
+      this.streak = 0;
+      this.stageMistakes += 1;
+      this.hitFlash = 0.7;
+      this.shakeMag = 14;
+      this.sound.sporeHit();
+
+      const pos = this.nodeToScene(this.player.col, this.player.row);
+      this.spawnBurst(spore.x, spore.y, '#df5b76', 24, 185);
+      this.addFloater(pos.x, pos.y - 62, 'SPORE HIT · −1 HULL  −2 STEPS', '#ff7b96', 15);
+
+      // Push player to a safe node if currently standing on the spore
+      if (this.player.col === spore.col && this.player.row === spore.row) {
+        const candidates = [
+          { col: fallbackCol, row: fallbackRow },
+          { col: this.player.col, row: 0 },
+          { col: this.player.col, row: 2 },
+          { col: this.player.col - 1, row: this.player.row },
+          { col: this.player.col + 1, row: this.player.row },
+        ];
+        for (const c of candidates) {
+          if (
+            c.col >= 0 &&
+            c.col < this.level.cols &&
+            c.row >= 0 &&
+            c.row < this.level.rows &&
+            !this.getActiveSporeAt(c.col, c.row)
+          ) {
+            this.player.col = c.col;
+            this.player.row = c.row;
+            break;
+          }
+        }
+      }
+
+      this.updateHUD();
+      if (this.integrity <= 0) {
+        this.triggerDefeat(
+          'SPORE OVERLOAD',
+          'Dormant spore dead-ends compromised your caliper hull. Watch the pulsing arrow telegraphs!'
+        );
+      } else {
+        this.checkOutOfMoves();
+      }
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
