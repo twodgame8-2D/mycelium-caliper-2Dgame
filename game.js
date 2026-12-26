@@ -2088,6 +2088,27 @@
       ctx.restore();
     }
 
+    renderCalibrationGuides(ctx) {
+      if (this.carriedPart) return;
+      const part = this.parts.find((p) => p.col === this.player.col);
+      if (!part) return;
+      const jawHalf = this.player.displayGap / 2;
+      const exact = this.player.jawWidth === part.width;
+
+      ctx.save();
+      ctx.strokeStyle = exact ? 'rgba(79, 209, 165, 0.85)' : 'rgba(242, 180, 83, 0.48)';
+      ctx.lineWidth = exact ? 2 : 1.3;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(this.player.x - jawHalf, this.player.y - 28);
+      ctx.lineTo(this.player.x - jawHalf, part.y - 14);
+      ctx.moveTo(this.player.x + jawHalf, this.player.y - 28);
+      ctx.lineTo(this.player.x + jawHalf, part.y - 14);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
