@@ -1039,7 +1039,120 @@
         this.checkOutOfMoves();
         return;
       }
+
+      // Row 2 & carrying -> Deposit / Sort into bin
+      if (this.carriedPart && this.player.row === 2) {
+        const binWidth = this.level.bins[this.player.col];
+        const part = this.carriedPart;
+        const binPos = this.nodeToScene(this.player.col, 2);
+
+        if (binWidth === part.width && part.exactClamp) {
+          // EXACT MATCH SORT -> Refund optimal steps spent on this cycle!
+          const optimal =
+            Math.abs(part.originCol - this.cycleOrigin.col) +
+            Math.abs(0 - this.cycleOrigin.row) +
+            Math.abs(part.width - this.cycleOrigin.width) +
+            Math.abs(this.player.col - part.originCol) +
+            Math.abs(2 - 0);
+
+          const rawRefund = Math.min(this.cycleSteps, optimal);
+          const before = this.moveBudget;
+          this.moveBudget = Math.min(this.maxBudget, this.moveBudget + rawRefund);
+          const actualRefund = this.moveBudget - before;
+
+          this.carriedPart = null;
+          this.sortedCount += 1;
+          this.stageExactCount += 1;
+          this.streak += 1;
+          this.stageRefunds += rawRefund;
+          this.totalRefunds += rawRefund;
+
+          const pts = 200 + this.streak * 50 + rawRefund * 15;
+          this.score += pts;
+
+          // Reset cycle tracking from new position & width
+          this.cycleSteps = 0;
+          this.cycleOrigin = {
+            col: this.player.col,
+            row: this.player.row,
+            width: this.player.jawWidth,
+          };
+
+          this.refundFlashTimer = 0.65;
+          this.player.clampAnim = 1;
+          this.sound.exactSort();
+          this.spawnBurst(binPos.x, binPos.y + 18, '#4fd1a5', 22, 175);
+          this.spawnBurst(binPos.x, binPos.y + 12, '#f2c567', 12, 130);
+
+          const refundLabel =
+            actualRefund > 0
+              ? `EXACT MATCH! +${actualRefund} REFUND`
+              : `EXACT MATCH! +${pts}`;
+          this.addFloater(binPos.x, binPos.y - 54, refundLabel, '#7df5cc', 17);
+
+          // In Level 1, wake up cycling dormant spore dead-ends after 2 sorts
+          if (
+            !this.sporesAwake &&
+            this.level.sporesWakeAfterSorted > 0 &&
+            this.sortedCount >= this.level.sporesWakeAfterSorted
+          ) {
+            this.sporesAwake = true;
+            this.spores.forEach((s) => {
+              s.awake = true;
+              if (s.type === 'patrol') s.timer = 1.6;
+            });
+            this.sound.sporeWake();
+            this.showBanner('SPORE DEAD-ENDS AWAKENING — STEER CLEAR!', 'spore', 3.4);
+          }
+
+          if (this.sortedCount >= this.level.quota) {
+            this.triggerStageClear();
+          } else {
+            this.refillIncomingParts();
+          }
+          this.updateHUD();
+          return;
+        }
+
+        // WRONG CHUTE -> 0 refund, part scrapped!
+        this.carriedPart = null;
+        this.stageMistakes += 1;
+        this.streak = 0;
+        this.spendSteps(1);
+        this.cycleSteps = 0;
+        this.cycleOrigin = {
+          col: this.player.col,
+          row: this.player.row,
+          width: this.player.jawWidth,
+        };
+        this.shakeMag = Math.max(this.shakeMag, 9);
+        this.hitFlash = 0.45;
+        this.sound.mismatch();
+        this.spawnBurst(binPos.x, binPos.y + 10, '#df5b76', 16, 135);
+        this.addFloater(binPos.x, binPos.y - 54, 'WRONG CHUTE · 0 REFUND', '#ff8aa1', 15);
+        this.refillIncomingParts();
+        this.updateHUD();
+        this.checkOutOfMoves();
+        return;
+      }
+
+      // Friendly contextual nudge when pressing Space on Row 1
+      if (!this.carriedPart) {
+        this.addFloater(this.player.x, this.player.y - 48, 'DRIVE UP TO A PART ↑', '#e8c98a', 13);
+      } else {
+        const targetCol = this.level.bins.indexOf(this.carriedPart.width);
+        const targetLabel = WIDTH_SPECS[this.carriedPart.width].label;
+        const dir = targetCol < this.player.col ? '◂' : targetCol > this.player.col ? '▸' : '↓';
+        this.addFloater(
+          this.player.x,
+          this.player.y - 48,
+          `SORT TO ${targetLabel} BIN ${dir}`,
+          '#7df5cc',
+          13
+        );
+      }
     }
+
   }
 
   window.addEventListener('DOMContentLoaded', () => {
