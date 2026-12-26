@@ -312,4 +312,62 @@
   const SCENE_W = 1280;
   const SCENE_H = 720;
 
+  // ---------------------------------------------------------------------------
+  // Procedural Web Audio Engine
+  // ---------------------------------------------------------------------------
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+    }
+
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    toggle() {
+      this.muted = !this.muted;
+      return this.muted;
+    }
+
+    tone(freq, dur, type = 'sine', vol = 0.08, endFreq = null, delay = 0) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), t + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    drive() {
+      this.tone(165, 0.085, 'triangle', 0.055, 220);
+      this.tone(82, 0.07, 'sine', 0.04, 65);
+    }
+
+    jawTick(widthIdx) {
+      const base = 320 + widthIdx * 68;
+      this.tone(base, 0.055, 'square', 0.025, base * 1.12);
+      this.tone(base * 2, 0.04, 'sine', 0.03, base * 1.8);
+    }
+  }
 })();
